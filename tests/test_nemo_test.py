@@ -73,6 +73,18 @@ class TestCouplingHarness(unittest.TestCase):
 
     @patch("nemo_test.tool", return_value="/usr/bin/ncdump")
     @patch("nemo_test.subprocess.run")
+    def test_old_netcdf_is_excluded(self, run, _tool):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "old.nc"
+            output.write_bytes(b"old")
+            found, files = nemo_test.inspect_outputs(root, after=output.stat().st_mtime + 5)
+            self.assertEqual(found, [])
+            self.assertEqual(files, [])
+            run.assert_not_called()
+
+    @patch("nemo_test.tool", return_value="/usr/bin/ncdump")
+    @patch("nemo_test.subprocess.run")
     def test_detects_only_real_output_vars(self, run, _tool):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
