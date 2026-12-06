@@ -271,19 +271,26 @@ def run_model(args) -> None:
         require(run / name, "실행 입력 자료가 누락되었습니다")
     require(next((p for p in run.glob("init_PAPASTATION*") if p.is_file()), run / "__missing__"),
             "PAPA 초기 자료를 찾지 못했습니다")
+    # Use a run marker to exclude any output left by an earlier experiment.
+    started, success = run / ".ersem_nemo_run_started", run / ".ersem_nemo_run_success"
+    success.unlink(missing_ok=True)
+    started.touch()
     # No shell interpolation; MPI starts one NEMO and one XIOS server process.
     command(["mpirun", "-np", "1", str(exe), ":", "-np", "1", str(xios)],
             cwd=run, log=root / "logs" / "simulation.log")
+    success.touch()
     print("[프로세스 종료 코드 0] 데이터 검증을 위해 verify 명령을 실행하세요.")
 
 
-def inspect_outputs(run: Path) -> tuple[list[str], list[str]]:
+def inspect_outputs(run: Path, after: float | None = None) -> tuple[list[str], list[str]]:
     ncdump = tool("ncdump")
     found: set[str] = set()
     files: list[str] = []
     for path in sorted(run.glob("*.nc")):
         if path.is_symlink():
             continue  # Ignore linked forcing inputs.
+        if after is not None and path.stat().st_mtime < after:
+            continue  # Ignore old model output from a previous experiment.
         result = subprocess.run([ncdump, "-h", str(path)], capture_output=True, text=True)
         if result.returncode:
             continue
@@ -297,7 +304,9 @@ def inspect_outputs(run: Path) -> tuple[list[str], list[str]]:
 def verify(args) -> None:
     root = Path(args.workspace).expanduser().resolve()
     run = root / "run"
-    found, files = inspect_outputs(run)
+    started = require(run / ".ersem_nemo_run_started", "실행 기록이 없습니다")
+    require(run / ".ersem_nemo_run_success", "NEMO/XIOS 정상 종료 기록이 없습니다")
+    found, files = inspect_outputs(run, after=started.stat().st_mtime)
     print(f"ERSEM 변수 발견: {found}; 출력 파일: {files}")
     if not all(v in found for v in EXPECTED):
         raise TestError(f"결합 출력 검증 실패: N3_n, O2_o 변수가 포함된 NetCDF가 필요합니다. 로그: {root / 'logs' / 'simulation.log'}")
