@@ -1,0 +1,15 @@
+name: Python harness checks (not a NEMO build)
+on:
+  push:
+  pull_request:
+jobs:
+  syntax-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Python static syntax checks
+        run: python3 -m compileall -q nemo_test.py gui.py tests
+      - name: Offline unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Display preflight status only
+        run: python3 nemo_test.py status
