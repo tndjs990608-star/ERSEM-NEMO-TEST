@@ -1,5 +1,13 @@
 # ERSEM–NEMO TEST
 
+## 프로그램 사양 및 개발 문서
+
+- [프로그램 사양서 (한국어)](docs/PROGRAM_SPECIFICATION_KO.md) — 현재 GUI/CLI 기능, 운영 환경, 입력·출력, 구현 범위
+- [개발 보고서 (2026-12-12)](docs/DEVELOPMENT_REPORT_2026-12-12_KO.md) — 구현 이력, 실제 검증 결과, 위험 항목, 향후 완료 기준
+
+**현재 상태:** Python 검사는 통과했으나 NEMO–FABM–ERSEM 실제 컴파일과 실계산은 미검증입니다.
+
+
 **목적:** ESTUDIO에 NEMO를 추가하기 전 NEMO 4.0 + FABM + ERSEM을 독립적으로 빌드하고 실행할 수 있는지 시험합니다. ESTUDIO 자체는 수정하지 않습니다.
 
 > **중요:** 첫 번째 시험 대상은 NEMO의 C1D_PAPA_FABM_ERSEM, 즉 **1차원 수직 물기둥 구성**입니다. 실제로 NEMO 엔진과 ERSEM이 연결되는지 확인하기 위한 최소 결합 시험입니다. **3D 해류·공간분포를 검증하는 프로그램은 아닙니다.**
